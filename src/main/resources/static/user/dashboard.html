@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生中心 - 社团管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="logo">🎓 社团管理系统 · 学生中心</div>
+    <div class="nav-right">
+        <span id="studentName"></span>
+        <button class="btn-logout" onclick="logout()">退出登录</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('all')">📋 所有社团</button>
+        <button class="tab-btn" onclick="switchTab('my')">⭐ 我的社团</button>
+    </div>
+
+    <!-- 所有社团 -->
+    <div id="tab-all" class="tab-panel active">
+        <div style="margin-bottom:12px;">
+            <input type="text" id="searchClub" placeholder="搜索社团名称/编号..." oninput="debounceSearch()" style="padding:7px 12px;border:1px solid #d9d9d9;border-radius:6px;width:240px;font-size:13px;">
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>社团名称</th><th>创始人</th><th>简介</th><th>操作</th></tr>
+                </thead>
+                <tbody id="allClubBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 我的社团 -->
+    <div id="tab-my" class="tab-panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>社团名称</th><th>角色</th><th>加入日期</th><th>操作</th></tr>
+                </thead>
+                <tbody id="myMemberBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+let allClubs = [];
+
+// 搜索防抖
+let searchTimer;
+function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadAllClubs, 300);
+}
+
+// 初始化
+loadAllClubs();
+
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`[onclick="switchTab('${name}')"]`).classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'my') loadMyMemberships();
+}
+
+async function logout() {
+    await API.post('/user/logout');
+    location.href = '/user/login.html';
+}
+
+async function loadAllClubs() {
+    const kw = document.getElementById('searchClub')?.value?.trim() || '';
+    const url = kw ? '/user/club?keyword=' + encodeURIComponent(kw) : '/user/club';
+    const data = await API.get(url);
+    allClubs = data.data || [];
+    const tbody = document.getElementById('allClubBody');
+    if (allClubs.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="5">暂无社团</td></tr>';
+        return;
+    }
+    tbody.innerHTML = allClubs.map(c => `
+        <tr>
+            <td>${c.id}</td><td>${c.name || ''}</td><td>${c.founder || ''}</td>
+            <td>${(c.description || '').substring(0, 40)}</td>
+            <td><button class="btn btn-success btn-sm" onclick="joinClub(${c.id})">加入</button></td>
+        </tr>`).join('');
+}
+
+async function joinClub(clubId) {
+    if (!confirm('确定加入该社团吗？')) return;
+    const data = await API.post('/user/member/join', { clubId });
+    if (data.code === 200) {
+        alert('加入成功！');
+        loadAllClubs();
+    } else {
+        alert(data.message);
+    }
+}
+
+async function loadMyMemberships() {
+    const data = await API.get('/user/member/my');
+    const members = data.data || [];
+    const tbody = document.getElementById('myMemberBody');
+    if (members.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="5">你还没有加入任何社团</td></tr>';
+        return;
+    }
+    tbody.innerHTML = members.map(m => `
+        <tr>
+            <td>${m.id}</td>
+            <td>${m.clubName || ''}</td>
+            <td>${m.role || 'member'}</td>
+            <td>${m.joinDate || ''}</td>
+            <td><span style="color:#999;">已加入</span></td>
+        </tr>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员后台 - 社团管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .sub-tabs { display: flex; gap: 0; margin-bottom: 18px; }
+        .sub-tab-btn { padding: 8px 22px; border: 1px solid #d9d9d9; background: #fafafa; cursor: pointer; font-size: 14px; color: #666; }
+        .sub-tab-btn:first-child { border-radius: 6px 0 0 6px; }
+        .sub-tab-btn:last-child { border-radius: 0 6px 6px 0; }
+        .sub-tab-btn.active { background: #4a6cf7; color: #fff; border-color: #4a6cf7; }
+        .sub-tab-panel { display: none; }
+        .sub-tab-panel.active { display: block; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+        .badge-warn { background: #fff3cd; color: #856404; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="logo">🎓 社团管理系统 · 管理员后台</div>
+    <div class="nav-right">
+        <span id="adminName"></span>
+        <button class="btn-logout" onclick="logout()">退出登录</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('student')">👨‍🎓 学生管理</button>
+        <button class="tab-btn" onclick="switchTab('club')">🏫 社团管理</button>
+        <button class="tab-btn" onclick="switchTab('member')">👥 成员管理</button>
+        <button class="tab-btn" onclick="switchTab('history')">📋 历史记录</button>
+    </div>
+
+    <!-- ========== 学生管理 ========== -->
+    <div id="tab-student" class="tab-panel active">
+        <div class="toolbar">
+            <h3>学生列表</h3>
+            <div class="search-box">
+                <input type="text" id="searchStudent" placeholder="搜索学号/姓名..." oninput="debounceSearch('student')">
+                <button class="btn btn-primary btn-sm" onclick="openStudentModal()">+ 添加学生</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>学号</th><th>姓名</th><th>性别</th><th>班级</th><th>手机</th><th>操作</th></tr>
+                </thead>
+                <tbody id="studentTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== 社团管理 ========== -->
+    <div id="tab-club" class="tab-panel">
+        <div class="toolbar">
+            <h3>社团列表</h3>
+            <div class="search-box">
+                <input type="text" id="searchClub" placeholder="搜索编号/名称..." oninput="debounceSearch('club')">
+                <button class="btn btn-primary btn-sm" onclick="openClubModal()">+ 添加社团</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>社团编号</th><th>社团名称</th><th>创始人</th><th>简介</th><th>操作</th></tr>
+                </thead>
+                <tbody id="clubTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== 成员管理 ========== -->
+    <div id="tab-member" class="tab-panel">
+        <div class="toolbar">
+            <h3>成员列表</h3>
+            <div class="search-box">
+                <input type="text" id="searchMember" placeholder="搜索学生/社团..." oninput="debounceSearch('member')">
+                <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ 添加成员</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>学生</th><th>社团</th><th>角色</th><th>加入日期</th><th>操作</th></tr>
+                </thead>
+                <tbody id="memberTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== 历史记录 ========== -->
+    <div id="tab-history" class="tab-panel">
+        <div class="sub-tabs">
+            <button class="sub-tab-btn active" onclick="switchHistoryTab('student')">学生历史</button>
+            <button class="sub-tab-btn" onclick="switchHistoryTab('club')">社团历史</button>
+            <button class="sub-tab-btn" onclick="switchHistoryTab('member')">成员历史</button>
+        </div>
+
+        <div id="history-student" class="sub-tab-panel active">
+            <div style="margin-bottom:12px;">
+                <input type="text" id="searchHStudent" placeholder="搜索学号/姓名..." oninput="debounceHistorySearch('student')" style="padding:7px 12px;border:1px solid #d9d9d9;border-radius:6px;width:220px;font-size:13px;">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>原ID</th><th>学号</th><th>姓名</th><th>性别</th><th>班级</th><th>删除时间</th><th>删除者</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="historyStudentBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="history-club" class="sub-tab-panel">
+            <div style="margin-bottom:12px;">
+                <input type="text" id="searchHClub" placeholder="搜索编号/名称..." oninput="debounceHistorySearch('club')" style="padding:7px 12px;border:1px solid #d9d9d9;border-radius:6px;width:220px;font-size:13px;">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>原ID</th><th>社团编号</th><th>名称</th><th>创始人</th><th>删除时间</th><th>删除者</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="historyClubBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="history-member" class="sub-tab-panel">
+            <div style="margin-bottom:12px;">
+                <input type="text" id="searchHMember" placeholder="搜索角色..." oninput="debounceHistorySearch('member')" style="padding:7px 12px;border:1px solid #d9d9d9;border-radius:6px;width:220px;font-size:13px;">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>原ID</th><th>学生ID</th><th>社团ID</th><th>角色</th><th>删除时间</th><th>删除者</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="historyMemberBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 学生弹窗 ========== -->
+<div class="modal-overlay" id="studentModal">
+    <div class="modal-box">
+        <h3 id="studentModalTitle">添加学生</h3>
+        <input type="hidden" id="studentId">
+        <div class="form-group"><label>学号</label><input id="sno" placeholder="请输入学号"></div>
+        <div class="form-group"><label>姓名</label><input id="sname" placeholder="请输入姓名"></div>
+        <div class="form-group"><label>密码</label><input id="spwd" type="password" placeholder="请输入密码"></div>
+        <div class="form-group"><label>性别</label><select id="sgender"><option value="">请选择</option><option value="男">男</option><option value="女">女</option></select></div>
+        <div class="form-group"><label>班级</label><input id="sclass" placeholder="请输入班级"></div>
+        <div class="form-group"><label>手机</label><input id="sphone" placeholder="请输入手机号"></div>
+        <div class="form-group"><label>邮箱</label><input id="semail" placeholder="请输入邮箱"></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="closeModal('studentModal')" style="background:#eee;">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="saveStudent()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 社团弹窗 ========== -->
+<div class="modal-overlay" id="clubModal">
+    <div class="modal-box">
+        <h3 id="clubModalTitle">添加社团</h3>
+        <input type="hidden" id="clubId">
+        <div class="form-group"><label>社团编号</label><input id="cno" placeholder="请输入社团编号"></div>
+        <div class="form-group"><label>社团名称</label><input id="cname" placeholder="请输入社团名称"></div>
+        <div class="form-group"><label>创始人</label><input id="cfounder" placeholder="请输入创始人"></div>
+        <div class="form-group"><label>简介</label><textarea id="cdesc" placeholder="请输入社团简介"></textarea></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="closeModal('clubModal')" style="background:#eee;">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="saveClub()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 成员弹窗 ========== -->
+<div class="modal-overlay" id="memberModal">
+    <div class="modal-box">
+        <h3>添加成员</h3>
+        <div class="form-group"><label>学生ID</label><input id="mStudentId" placeholder="请输入学生ID"></div>
+        <div class="form-group"><label>社团ID</label><input id="mClubId" placeholder="请输入社团ID"></div>
+        <div class="form-group"><label>角色</label><select id="mRole"><option value="member">成员</option><option value="president">社长</option><option value="vice_president">副社长</option></select></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="closeModal('memberModal')" style="background:#eee;">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="saveMember()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 修改角色弹窗 ========== -->
+<div class="modal-overlay" id="roleModal">
+    <div class="modal-box">
+        <h3>修改角色</h3>
+        <input type="hidden" id="roleMemberId">
+        <div class="form-group"><label>角色</label><select id="newRole"><option value="member">成员</option><option value="president">社长</option><option value="vice_president">副社长</option></select></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="closeModal('roleModal')" style="background:#eee;">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="updateRole()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+// ==================== 搜索防抖 ====================
+let searchTimers = {};
+function debounceSearch(type) {
+    clearTimeout(searchTimers[type]);
+    searchTimers[type] = setTimeout(() => {
+        if (type === 'student') loadStudents();
+        if (type === 'club') loadClubs();
+        if (type === 'member') loadMembers();
+    }, 300);
+}
+let historySearchTimers = {};
+function debounceHistorySearch(type) {
+    clearTimeout(historySearchTimers[type]);
+    historySearchTimers[type] = setTimeout(() => {
+        if (type === 'student') loadStudentHistory();
+        if (type === 'club') loadClubHistory();
+        if (type === 'member') loadMemberHistory();
+    }, 300);
+}
+
+// ==================== 初始化 ====================
+loadStudents();
+
+// ==================== Tab 切换 ====================
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`[onclick="switchTab('${name}')"]`).classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'student') loadStudents();
+    if (name === 'club') loadClubs();
+    if (name === 'member') loadMembers();
+    if (name === 'history') { switchHistoryTab('student'); }
+}
+
+// ==================== 弹窗 ====================
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ==================== 退出 ====================
+async function logout() {
+    await API.post('/admin/logout');
+    location.href = '/admin/login.html';
+}
+
+// ==================== 学生 CRUD ====================
+async function loadStudents() {
+    const kw = document.getElementById('searchStudent')?.value?.trim() || '';
+    const url = kw ? '/admin/student?keyword=' + encodeURIComponent(kw) : '/admin/student';
+    const data = await API.get(url);
+    const tbody = document.getElementById('studentTableBody');
+    if (!data.data || data.data.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="7">暂无数据</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.data.map(s => `
+        <tr>
+            <td>${s.id}</td><td>${s.studentNo || ''}</td><td>${s.name || ''}</td>
+            <td>${s.gender || ''}</td><td>${s.className || ''}</td><td>${s.phone || ''}</td>
+            <td>
+                <button class="btn btn-info btn-sm" onclick="editStudent(${s.id})">编辑</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">删除</button>
+            </td>
+        </tr>`).join('');
+}
+
+async function editStudent(id) {
+    const data = await API.get('/admin/student/' + id);
+    const s = data.data;
+    document.getElementById('studentModalTitle').textContent = '编辑学生';
+    document.getElementById('studentId').value = s.id;
+    document.getElementById('sno').value = s.studentNo || '';
+    document.getElementById('sname').value = s.name || '';
+    document.getElementById('spwd').value = '';
+    document.getElementById('spwd').placeholder = '留空不修改密码';
+    document.getElementById('sgender').value = s.gender || '';
+    document.getElementById('sclass').value = s.className || '';
+    document.getElementById('sphone').value = s.phone || '';
+    document.getElementById('semail').value = s.email || '';
+    openModal('studentModal');
+}
+
+function openStudentModal() {
+    document.getElementById('studentModalTitle').textContent = '添加学生';
+    ['studentId','sno','sname','spwd','sclass','sphone','semail'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('spwd').placeholder = '请输入密码';
+    document.getElementById('sgender').value = '';
+    openModal('studentModal');
+}
+
+async function saveStudent() {
+    const id = document.getElementById('studentId').value;
+    const body = {
+        studentNo: document.getElementById('sno').value.trim(),
+        name: document.getElementById('sname').value.trim(),
+        password: document.getElementById('spwd').value.trim(),
+        gender: document.getElementById('sgender').value,
+        className: document.getElementById('sclass').value.trim(),
+        phone: document.getElementById('sphone').value.trim(),
+        email: document.getElementById('semail').value.trim()
+    };
+    if (!body.studentNo || !body.name) { alert('学号和姓名必填'); return; }
+    if (!id && !body.password) { alert('请输入密码'); return; }
+
+    const data = id
+        ? await API.put('/admin/student/' + id, body)
+        : await API.post('/admin/student', body);
+
+    if (data.code === 200) {
+        closeModal('studentModal');
+        loadStudents();
+    } else {
+        alert(data.message);
+    }
+}
+
+async function deleteStudent(id) {
+    if (!confirm('确定删除该学生吗？相关的成员记录也将一并删除并写入历史表。')) return;
+    const data = await API.del('/admin/student/' + id);
+    if (data.code === 200) { loadStudents(); loadMembers(); }
+    else alert(data.message);
+}
+
+// ==================== 社团 CRUD ====================
+async function loadClubs() {
+    const kw = document.getElementById('searchClub')?.value?.trim() || '';
+    const url = kw ? '/admin/club?keyword=' + encodeURIComponent(kw) : '/admin/club';
+    const data = await API.get(url);
+    const tbody = document.getElementById('clubTableBody');
+    if (!data.data || data.data.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">暂无数据</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.data.map(c => `
+        <tr>
+            <td>${c.id}</td><td>${c.clubNo || ''}</td><td>${c.name || ''}</td>
+            <td>${c.founder || ''}</td><td>${(c.description || '').substring(0, 30)}</td>
+            <td>
+                <button class="btn btn-info btn-sm" onclick="editClub(${c.id})">编辑</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteClub(${c.id})">删除</button>
+            </td>
+        </tr>`).join('');
+}
+
+async function editClub(id) {
+    const data = await API.get('/admin/club/' + id);
+    const c = data.data;
+    document.getElementById('clubModalTitle').textContent = '编辑社团';
+    document.getElementById('clubId').value = c.id;
+    document.getElementById('cno').value = c.clubNo || '';
+    document.getElementById('cname').value = c.name || '';
+    document.getElementById('cfounder').value = c.founder || '';
+    document.getElementById('cdesc').value = c.description || '';
+    openModal('clubModal');
+}
+
+function openClubModal() {
+    document.getElementById('clubModalTitle').textContent = '添加社团';
+    ['clubId','cno','cname','cfounder','cdesc'].forEach(id => document.getElementById(id).value = '');
+    openModal('clubModal');
+}
+
+async function saveClub() {
+    const id = document.getElementById('clubId').value;
+    const body = {
+        clubNo: document.getElementById('cno').value.trim(),
+        name: document.getElementById('cname').value.trim(),
+        founder: document.getElementById('cfounder').value.trim(),
+        description: document.getElementById('cdesc').value.trim()
+    };
+    if (!body.clubNo || !body.name) { alert('社团编号和名称必填'); return; }
+
+    const data = id
+        ? await API.put('/admin/club/' + id, body)
+        : await API.post('/admin/club', body);
+
+    if (data.code === 200) {
+        closeModal('clubModal');
+        loadClubs();
+    } else {
+        alert(data.message);
+    }
+}
+
+async function deleteClub(id) {
+    if (!confirm('确定删除该社团吗？相关成员记录也将一并删除并写入历史表。')) return;
+    const data = await API.del('/admin/club/' + id);
+    if (data.code === 200) { loadClubs(); loadMembers(); }
+    else alert(data.message);
+}
+
+// ==================== 成员管理 ====================
+async function loadMembers() {
+    const kw = document.getElementById('searchMember')?.value?.trim() || '';
+    const url = kw ? '/admin/member?keyword=' + encodeURIComponent(kw) : '/admin/member';
+    const data = await API.get(url);
+    const tbody = document.getElementById('memberTableBody');
+    if (!data.data || data.data.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">暂无数据</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.data.map(m => `
+        <tr>
+            <td>${m.id}</td>
+            <td>${m.studentName || ''}(${m.studentNo || ''})</td>
+            <td>${m.clubName || ''}</td>
+            <td>${m.role || 'member'}</td>
+            <td>${m.joinDate || ''}</td>
+            <td>
+                <button class="btn btn-warning btn-sm" onclick="openRoleModal(${m.id}, '${m.role || 'member'}')">改角色</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteMember(${m.id})">删除</button>
+            </td>
+        </tr>`).join('');
+}
+
+function openMemberModal() {
+    ['mStudentId','mClubId'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('mRole').value = 'member';
+    openModal('memberModal');
+}
+
+async function saveMember() {
+    const body = {
+        studentId: document.getElementById('mStudentId').value.trim(),
+        clubId: document.getElementById('mClubId').value.trim(),
+        role: document.getElementById('mRole').value
+    };
+    if (!body.studentId || !body.clubId) { alert('学生ID和社团ID必填'); return; }
+    const data = await API.post('/admin/member', body);
+    if (data.code === 200) {
+        closeModal('memberModal');
+        loadMembers();
+    } else {
+        alert(data.message);
+    }
+}
+
+function openRoleModal(memberId, currentRole) {
+    document.getElementById('roleMemberId').value = memberId;
+    document.getElementById('newRole').value = currentRole;
+    openModal('roleModal');
+}
+
+async function updateRole() {
+    const id = document.getElementById('roleMemberId').value;
+    const role = document.getElementById('newRole').value;
+    const data = await API.put('/admin/member/' + id + '/role', { role });
+    if (data.code === 200) {
+        closeModal('roleModal');
+        loadMembers();
+    } else {
+        alert(data.message);
+    }
+}
+
+async function deleteMember(id) {
+    if (!confirm('确定删除该成员记录吗？')) return;
+    const data = await API.del('/admin/member/' + id);
+    if (data.code === 200) loadMembers();
+    else alert(data.message);
+}
+
+// ==================== 历史记录 ====================
+function switchHistoryTab(type) {
+    document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.sub-tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`[onclick="switchHistoryTab('${type}')"]`).classList.add('active');
+    document.getElementById('history-' + type).classList.add('active');
+    if (type === 'student') loadStudentHistory();
+    if (type === 'club') loadClubHistory();
+    if (type === 'member') loadMemberHistory();
+}
+
+async function loadStudentHistory() {
+    const kw = document.getElementById('searchHStudent')?.value?.trim() || '';
+    const url = kw ? '/admin/history/student?keyword=' + encodeURIComponent(kw) : '/admin/history/student';
+    const data = await API.get(url);
+    const tbody = document.getElementById('historyStudentBody');
+    if (!data.data || data.data.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="8">暂无被删除的学生记录</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.data.map(h => `
+        <tr>
+            <td><span class="badge badge-warn">${h.studentId}</span></td>
+            <td>${h.studentNo || ''}</td><td>${h.name || ''}</td>
+            <td>${h.gender || ''}</td><td>${h.className || ''}</td>
+            <td>${formatDateTime(h.deletedAt)}</td><td>${h.deletedBy || ''}</td>
+            <td><button class="btn btn-success btn-sm" onclick="restoreStudent(${h.id}, '${(h.name || '').replace(/'/g, "\\'")}')">恢复</button></td>
+        </tr>`).join('');
+}
+
+async function restoreStudent(historyId, name) {
+    if (!confirm('确定恢复学生 "' + name + '" 吗？')) return;
+    const data = await API.post('/admin/history/student/' + historyId + '/restore');
+    if (data.code === 200) {
+        loadStudentHistory();
+        loadStudents();
+    } else {
+        alert(data.message);
+    }
+}
+
+async function loadClubHistory() {
+    const kw = document.getElementById('searchHClub')?.value?.trim() || '';
+    const url = kw ? '/admin/history/club?keyword=' + encodeURIComponent(kw) : '/admin/history/club';
+    const data = await API.get(url);
+    const tbody = document.getElementById('historyClubBody');
+    if (!data.data || data.data.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="7">暂无被删除的社团记录</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.data.map(h => `
+        <tr>
+            <td><span class="badge badge-warn">${h.clubId}</span></td>
+            <td>${h.clubNo || ''}</td><td>${h.name || ''}</td>
+            <td>${h.founder || ''}</td>
+            <td>${formatDateTime(h.deletedAt)}</td><td>${h.deletedBy || ''}</td>
+            <td><button class="btn btn-success btn-sm" onclick="restoreClub(${h.id}, '${(h.name || '').replace(/'/g, "\\'")}')">恢复</button></td>
+        </tr>`).join('');
+}
+
+async function restoreClub(historyId, name) {
+    if (!confirm('确定恢复社团 "' + name + '" 吗？')) return;
+    const data = await API.post('/admin/history/club/' + historyId + '/restore');
+    if (data.code === 200) {
+        loadClubHistory();
+        loadClubs();
+    } else {
+        alert(data.message);
+    }
+}
+
+async function loadMemberHistory() {
+    const kw = document.getElementById('searchHMember')?.value?.trim() || '';
+    const url = kw ? '/admin/history/member?keyword=' + encodeURIComponent(kw) : '/admin/history/member';
+    const data = await API.get(url);
+    const tbody = document.getElementById('historyMemberBody');
+    if (!data.data || data.data.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="7">暂无被删除的成员记录</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.data.map(h => `
+        <tr>
+            <td><span class="badge badge-info">${h.memberId}</span></td>
+            <td>${h.studentId || ''}</td><td>${h.clubId || ''}</td>
+            <td>${h.role || ''}</td>
+            <td>${formatDateTime(h.deletedAt)}</td><td>${h.deletedBy || ''}</td>
+            <td><button class="btn btn-success btn-sm" onclick="restoreMember(${h.id})">恢复</button></td>
+        </tr>`).join('');
+}
+
+async function restoreMember(historyId) {
+    if (!confirm('确定恢复该成员记录吗？（需要关联的学生和社团仍然存在）')) return;
+    const data = await API.post('/admin/history/member/' + historyId + '/restore');
+    if (data.code === 200) {
+        loadMemberHistory();
+        loadMembers();
+    } else {
+        alert(data.message);
+    }
+}
+
+function formatDateTime(d) {
+    if (!d) return '';
+    return new Date(d).toLocaleString('zh-CN');
+}
+</script>
+</body>
+</html>
